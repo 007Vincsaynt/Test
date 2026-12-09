@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barangay Emergency Dispatch System</title>
+<meta name="claude:search" content="Minimal dark dashboard for a barangay emergency dispatch system. Manage incidents and response teams and dispatch an available team. Actions are grouped in dropdowns.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0d0f13;--card:#171a20;--line:#2a2f39;--tx:#e8eaee;--amber:#f5b82e;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef0f4;--card:#fff;--line:#d9dde5;--tx:#1b1f27}}
+:root[data-theme="dark"]{--bg:#0d0f13}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px system-ui,sans-serif}
+header{padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header b{margin-right:20px}
+button{background:var(--amber);color:#111;border:0;border-radius:5px;padding:7px 12px;cursor:pointer}
+main{display:none;gap:10px;padding:10px;flex-wrap:wrap}
+main.on{display:flex}
+section,aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+section{flex:1 1 480px}aside{flex:0 0 250px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+tr.sel{background:var(--amber);color:#111}
+input,select{display:block;width:100%;margin:4px 0 10px;padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:5px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<header><b>Barangay Emergency Dispatch System</b>
+  <button onclick="show('incPage')">Incident Management</button>
+  <button onclick="show('teamPage')">Response Teams</button></header>
+
+<main id="incPage" class="on">
+  <section><h3>Incidents</h3>
+    <table><thead><tr><th>ID<th>Type<th>Location<th>Priority<th>Status<th>Team</tr></thead><tbody id="incBody"></tbody></table></section>
+  <aside><h3>Incident Details</h3>
+    Type<select id="i_type"><option>Fire<option>Medical<option>Accident<option>Crime</select>
+    Location<input id="i_loc">
+    Priority<select id="i_pri"><option>Critical<option>High<option>Medium<option>Low</select>
+    Status<select id="i_sta"><option>Pending<option>Dispatched<option>Resolved</select>
+    Action<select id="incAct"><option>Dispatch<option>Resolve<option>Add<option>Update<option>Delete<option>Clear</select>
+    <button onclick="incGo()">Go</button> <p id="incMsg"></p></aside>
+</main>
+
+<main id="teamPage">
+  <section><h3>Response Teams</h3>
+    <table><thead><tr><th>ID<th>Name<th>Type<th>Contact<th>Availability</tr></thead><tbody id="teamBody"></tbody></table></section>
+  <aside><h3>Team Details</h3>
+    Name<input id="t_name">
+    Type<select id="t_type"><option>Fire<option>Ambulance<option>Police</select>
+    Contact<input id="t_phone">
+    Availability<select id="t_avail"><option>Available<option>Busy<option>Off Duty</select>
+    Action<select id="teamAct"><option>Add<option>Update<option>Delete<option>Clear</select>
+    <button onclick="teamGo()">Go</button> <p id="teamMsg"></p></aside>
+</main>
+
+<dialog id="dlg"><h3>Dispatch Team</h3><select id="dlgTeam"></select>
+  <button onclick="dlg.close()">Cancel</button> <button onclick="confirmDispatch()">Confirm Dispatch</button></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const handler = {Fire:'Fire', Medical:'Ambulance', Accident:'Police', Crime:'Police'};  // who responds to what
+
+let teams = [
+  {id:1, name:'Bravo Fire Engine 1', type:'Fire',      phone:'0917-555-0101', avail:'Available'},
+  {id:2, name:'Alpha Fire Engine 2', type:'Fire',      phone:'0917-555-0102', avail:'Busy'},
+  {id:3, name:'Medic Unit 1',        type:'Ambulance', phone:'0917-555-0201', avail:'Available'},
+  {id:4, name:'Medic Unit 2',        type:'Ambulance', phone:'0917-555-0202', avail:'Busy'},
+  {id:5, name:'Medic Unit 3',        type:'Ambulance', phone:'0917-555-0203', avail:'Off Duty'},
+  {id:6, name:'Patrol Unit 1',       type:'Police',    phone:'0917-555-0301', avail:'Busy'},
+  {id:7, name:'Patrol Unit 2',       type:'Police',    phone:'0917-555-0303', avail:'Available'}];
+let incidents = [
+  {id:1010, type:'Medical',  loc:'Purok 6, Brgy. Bayabas',    pri:'Critical', sta:'Pending',    team:0},
+  {id:1009, type:'Accident', loc:'Zone 3, Brgy. Puerto',      pri:'High',     sta:'Dispatched', team:6},
+  {id:1008, type:'Fire',     loc:'Purok 5, Brgy. Carmen',     pri:'Critical', sta:'Pending',    team:0},
+  {id:1007, type:'Medical',  loc:'Zone 2, Brgy. Nazareth',    pri:'High',     sta:'Dispatched', team:4},
+  {id:1006, type:'Fire',     loc:'Purok 1, Brgy. Macasandig', pri:'Critical', sta:'Dispatched', team:2},
+  {id:1005, type:'Crime',    loc:'Corrales Ave., Brgy. 12',   pri:'Medium',   sta:'Pending',    team:0}];
+let selI = 1008, selT = 1;
+
+const find = (list, id) => list.find(x => x.id === id);
+const read = (prefix, fields) => Object.fromEntries(fields.map(f => [f, $(prefix + f).value.trim()]));
+const nextId = list => Math.max(0, ...list.map(x => x.id)) + 1;
+
+function show(page) {                       // switch tab
+  document.querySelectorAll('main').forEach(m => m.classList.toggle('on', m.id === page));
+}
+
+function draw() {                           // redraw both tables and both forms
+  $('incBody').innerHTML = incidents.map(i => `<tr class="${i.id === selI ? 'sel' : ''}" onclick="selI=${i.id};draw()">
+    <td>#${i.id}<td>${i.type}<td>${i.loc}<td>${i.pri}<td>${i.sta}<td>${i.team ? find(teams, i.team).name : '—'}</tr>`).join('');
+  $('teamBody').innerHTML = teams.map(t => `<tr class="${t.id === selT ? 'sel' : ''}" onclick="selT=${t.id};draw()">
+    <td>#${t.id}<td>${t.name}<td>${t.type}<td>${t.phone}<td>${t.avail}</tr>`).join('');
+  const i = find(incidents, selI) || {type:'Fire', loc:'', pri:'Critical', sta:'Pending'};
+  const t = find(teams, selT) || {name:'', type:'Fire', phone:'', avail:'Available'};
+  ['type','loc','pri','sta'].forEach(f => $('i_' + f).value = i[f]);
+  ['name','type','phone','avail'].forEach(f => $('t_' + f).value = t[f]);
+}
+
+function freeTeam(id) {                     // a finished incident releases its team
+  const t = find(teams, id);
+  if (t && t.avail === 'Busy') t.avail = 'Available';
+}
+
+function incGo() {
+  const act = $('incAct').value, inc = find(incidents, selI), msg = $('incMsg');
+  msg.textContent = '';
+  if (act === 'Add')   { selI = nextId(incidents); incidents.unshift({id:selI, ...read('i_', ['type','loc','pri','sta']), team:0}); }
+  else if (act === 'Clear') selI = 0;
+  else if (!inc) { msg.textContent = 'Select an incident first.'; return; }
+  else if (act === 'Update') Object.assign(inc, read('i_', ['type','loc','pri','sta']));
+  else if (act === 'Delete') { freeTeam(inc.team); incidents = incidents.filter(x => x !== inc); selI = 0; }
+  else if (act === 'Resolve') { inc.sta = 'Resolved'; freeTeam(inc.team); }
+  else if (act === 'Dispatch') {
+    const free = teams.filter(t => t.type === handler[inc.type] && t.avail === 'Available');
+    if (inc.sta !== 'Pending' || !free.length) { msg.textContent = 'Needs a Pending incident and an available team.'; return; }
+    $('dlgTeam').innerHTML = free.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    $('dlg').showModal();
+  }
+  draw();
+}
+
+function confirmDispatch() {                // incident -> Dispatched, team -> Busy
+  const inc = find(incidents, selI), team = find(teams, +$('dlgTeam').value);
+  Object.assign(inc, {sta:'Dispatched', team:team.id}); team.avail = 'Busy';
+  $('dlg').close(); draw();
+}
+
+function teamGo() {
+  const act = $('teamAct').value, team = find(teams, selT), msg = $('teamMsg');
+  msg.textContent = '';
+  if (act === 'Add')   { selT = nextId(teams); teams.push({id:selT, ...read('t_', ['name','type','phone','avail'])}); }
+  else if (act === 'Clear') selT = 0;
+  else if (!team) { msg.textContent = 'Select a team first.'; return; }
+  else if (act === 'Update') Object.assign(team, read('t_', ['name','type','phone','avail']));
+  else if (act === 'Delete') {
+    if (team.avail === 'Busy') { msg.textContent = 'A Busy team cannot be deleted.'; return; }
+    teams = teams.filter(x => x !== team); selT = 0;
+  }
+  draw();
+}
+draw();
+</script>
+</body>
+</html>
