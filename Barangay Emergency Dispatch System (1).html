@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barangay Emergency Dispatch System</title>
+<meta name="claude:search" content="Simple dark dashboard for a barangay emergency dispatch system. Manage incidents and response teams, filter and edit them, and dispatch an available team from a dialog. Actions are grouped in dropdowns. Resembles a CAD operations console.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0d0f13;--card:#171a20;--line:#2a2f39;--tx:#e8eaee;--mut:#8a91a0;--amber:#f5b82e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef0f4;--card:#fff;--line:#d9dde5;--tx:#1b1f27;--mut:#657083}}
+:root[data-theme="dark"]{--bg:#0d0f13}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0;flex:1}
+header button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:8px;cursor:pointer}
+header button.on{color:var(--amber);border-color:var(--amber)}
+main{display:none;grid-template-columns:1fr 270px;gap:10px;padding:10px;max-width:1100px;margin:auto}
+main.on{display:grid}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+.stats{display:flex;gap:8px;margin-bottom:10px}
+.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.stats b{display:block;font-size:24px}
+.bar{display:flex;gap:8px;margin-bottom:10px}.bar h3{margin:0 auto 0 0}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th{text-align:left;color:var(--mut);font-size:11px}
+th,td{padding:8px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}
+tr.sel{background:var(--amber);color:#111}
+input,select,textarea{width:100%;padding:8px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:5px;font:inherit}
+.bar input,.bar select{width:auto}
+label{display:block;color:var(--mut);font-size:11px;margin:10px 0 4px}
+button.btn{background:var(--amber);color:#111;border:0;border-radius:5px;padding:8px 14px;font-weight:600;cursor:pointer}
+.row{display:flex;gap:6px}
+.note{color:var(--amber);font-size:12px;min-height:16px;margin-top:8px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;width:min(400px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Barangay Emergency Dispatch System</h1>
+  <button class="on" data-page="incPage">Incident Management</button>
+  <button data-page="teamPage">Response Teams</button>
+  <span id="clock"></span>
+</header>
+
+<!-- ===== INCIDENT MANAGEMENT ===== -->
+<main id="incPage" class="on">
+  <section>
+    <div class="stats" id="incStats"></div>
+    <div class="card">
+      <div class="bar">
+        <h3>Incidents</h3>
+        <select id="incFilter"><option>All</option><option>Pending</option><option>Dispatched</option><option>Resolved</option></select>
+        <input id="incSearch" placeholder="Search location or type…">
+      </div>
+      <table><thead><tr><th>ID<th>Type<th>Location<th>Priority<th>Status<th>Team<th>Time</tr></thead><tbody id="incBody"></tbody></table>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h3 style="margin:0">Incident Details</h3>
+    <label>Type</label><select id="iType"><option>Fire</option><option>Medical</option><option>Accident</option><option>Crime</option></select>
+    <label>Location</label><input id="iLoc">
+    <div class="row">
+      <div><label>Priority</label><select id="iPri"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div><label>Status</label><select id="iSta"><option>Pending</option><option>Dispatched</option><option>Resolved</option></select></div>
+    </div>
+    <label>Description</label><textarea id="iDesc" rows="3"></textarea>
+    <label>Actions</label>
+    <div class="row">
+      <select id="incAction">
+        <option value="">Choose an action…</option>
+        <option value="dispatch">Dispatch team</option>
+        <option value="resolve">Mark as resolved</option>
+        <option value="add">Add</option>
+        <option value="update">Update</option>
+        <option value="delete">Delete</option>
+        <option value="clear">Clear</option>
+      </select>
+      <button class="btn" id="incGo">Go</button>
+    </div>
+    <div class="note" id="incNote"></div>
+  </aside>
+</main>
+
+<!-- ===== RESPONSE TEAMS ===== -->
+<main id="teamPage">
+  <section>
+    <div class="stats" id="teamStats"></div>
+    <div class="card">
+      <div class="bar">
+        <h3>Response Teams</h3>
+        <select id="teamFilter"><option>All</option><option>Fire</option><option>Ambulance</option><option>Police</option></select>
+        <input id="teamSearch" placeholder="Search team name…">
+      </div>
+      <table><thead><tr><th>ID<th>Team name<th>Type<th>Contact<th>Availability<th>Incident</tr></thead><tbody id="teamBody"></tbody></table>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h3 style="margin:0">Team Details</h3>
+    <label>Team name</label><input id="tName">
+    <label>Team type</label><select id="tType"><option>Fire</option><option>Ambulance</option><option>Police</option></select>
+    <label>Contact number</label><input id="tPhone">
+    <label>Availability</label><select id="tAvail"><option>Available</option><option>Busy</option><option>Off Duty</option></select>
+    <label>Actions</label>
+    <div class="row">
+      <select id="teamAction">
+        <option value="">Choose an action…</option>
+        <option value="add">Add</option>
+        <option value="update">Update</option>
+        <option value="delete">Delete</option>
+        <option value="clear">Clear</option>
+      </select>
+      <button class="btn" id="teamGo">Go</button>
+    </div>
+    <div class="note" id="teamNote"></div>
+  </aside>
+</main>
+
+<!-- ===== DISPATCH DIALOG ===== -->
+<dialog id="dlg">
+  <h3 style="margin-top:0">Dispatch Team</h3>
+  <p id="dlgInfo"></p>
+  <label>Available teams</label><select id="dlgTeam"></select>
+  <p class="note">On confirm: incident becomes Dispatched, team becomes Busy.</p>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" id="dlgCancel" style="background:var(--line);color:var(--tx)">Cancel</button>
+    <button class="btn" id="dlgOk">Confirm Dispatch</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Which team type handles which incident type
+const handler = { Fire:'Fire', Medical:'Ambulance', Accident:'Police', Crime:'Police' };
+
+// ---- Data (in a real system this comes from the database) ----
+let teams = [
+  {id:1, name:'Bravo Fire Engine 1', type:'Fire',      phone:'0917-555-0101', avail:'Available'},
+  {id:2, name:'Alpha Fire Engine 2', type:'Fire',      phone:'0917-555-0102', avail:'Busy'},
+  {id:3, name:'Medic Unit 1',        type:'Ambulance', phone:'0917-555-0201', avail:'Available'},
+  {id:4, name:'Medic Unit 2',        type:'Ambulance', phone:'0917-555-0202', avail:'Busy'},
+  {id:5, name:'Medic Unit 3',        type:'Ambulance', phone:'0917-555-0203', avail:'Off Duty'},
+  {id:6, name:'Patrol Unit 1',       type:'Police',    phone:'0917-555-0301', avail:'Busy'},
+  {id:7, name:'Patrol Unit 2',       type:'Police',    phone:'0917-555-0303', avail:'Available'},
+];
+let incidents = [
+  {id:1010, type:'Medical',  loc:'Purok 6, Brgy. Bayabas',     pri:'Critical', sta:'Pending',    team:0, time:'08:44', desc:''},
+  {id:1009, type:'Accident', loc:'Zone 3, Brgy. Puerto',       pri:'High',     sta:'Dispatched', team:6, time:'08:38', desc:''},
+  {id:1008, type:'Fire',     loc:'Purok 5, Brgy. Carmen',      pri:'Critical', sta:'Pending',    team:0, time:'08:36', desc:'House fire near the public market. Two families evacuated.'},
+  {id:1007, type:'Medical',  loc:'Zone 2, Brgy. Nazareth',     pri:'High',     sta:'Dispatched', team:4, time:'08:32', desc:''},
+  {id:1006, type:'Fire',     loc:'Purok 1, Brgy. Macasandig',  pri:'Critical', sta:'Dispatched', team:2, time:'08:20', desc:''},
+  {id:1005, type:'Crime',    loc:'Corrales Ave., Brgy. 12',    pri:'Medium',   sta:'Pending',    team:0, time:'08:05', desc:''},
+  {id:1004, type:'Accident', loc:'Zone 4, Brgy. Bulua',        pri:'High',     sta:'Pending',    team:0, time:'07:58', desc:''},
+  {id:1003, type:'Medical',  loc:'Purok 3, Brgy. Lapasan',     pri:'Low',      sta:'Resolved',   team:3, time:'07:20', desc:''},
+  {id:1002, type:'Crime',    loc:'Zone 1, Brgy. Kauswagan',    pri:'Medium',   sta:'Resolved',   team:7, time:'07:10', desc:''},
+  {id:1001, type:'Fire',     loc:'Purok 7, Brgy. Selunong',    pri:'Low',      sta:'Resolved',   team:1, time:'06:45', desc:''},
+];
+let selInc = 1008, selTeam = 1;   // currently selected rows
+
+// ---- Small helpers ----
+const find = (list, id) => list.find(x => x.id === id);
+const teamName = id => id ? find(teams, id).name : '—';
+const stat = (label, n) => `<div>${label}<b>${n}</b></div>`;
+const count = (list, key, value) => list.filter(x => x[key] === value).length;
+
+// ---- Incident page ----
+function showIncidents() {
+  const status = $('incFilter').value, q = $('incSearch').value.toLowerCase();
+  const shown = incidents.filter(i =>
+    (status === 'All' || i.sta === status) && (i.loc + i.type).toLowerCase().includes(q));
+
+  $('incBody').innerHTML = shown.map(i => `
+    <tr data-id="${i.id}" class="${i.id === selInc ? 'sel' : ''}">
+      <td>#${i.id}<td>${i.type}<td>${i.loc}<td>${i.pri}<td>${i.sta}<td>${teamName(i.team)}<td>${i.time}</tr>`).join('');
+
+  $('incStats').innerHTML = stat('Total', incidents.length) + stat('Pending', count(incidents,'sta','Pending'))
+    + stat('Dispatched', count(incidents,'sta','Dispatched')) + stat('Resolved', count(incidents,'sta','Resolved'));
+
+  const i = find(incidents, selInc) || {type:'Fire', loc:'', pri:'Critical', sta:'Pending', desc:''};
+  $('iType').value = i.type; $('iLoc').value = i.loc; $('iPri').value = i.pri;
+  $('iSta').value = i.sta;   $('iDesc').value = i.desc;
+}
+
+const readIncidentForm = () => ({type:$('iType').value, loc:$('iLoc').value.trim(),
+  pri:$('iPri').value, sta:$('iSta').value, desc:$('iDesc').value.trim()});
+
+function freeTeam(id) {                       // a finished incident releases its team
+  const t = find(teams, id);
+  if (t && t.avail === 'Busy') t.avail = 'Available';
+}
+
+$('incGo').onclick = () => {
+  const action = $('incAction').value, inc = find(incidents, selInc), note = $('incNote');
+  note.textContent = '';
+  if (!action) { note.textContent = 'Choose an action first.'; return; }
+  if (action !== 'add' && action !== 'clear' && !inc) { note.textContent = 'Select an incident first.'; return; }
+
+  if (action === 'dispatch') return openDispatch(inc);
+  if (action === 'resolve') { inc.sta = 'Resolved'; freeTeam(inc.team); }
+  if (action === 'update')  Object.assign(inc, readIncidentForm());
+  if (action === 'delete')  { freeTeam(inc.team); incidents = incidents.filter(x => x !== inc); selInc = 0; }
+  if (action === 'clear')   selInc = 0;
+  if (action === 'add') {
+    const form = readIncidentForm();
+    if (!form.loc) { note.textContent = 'Enter a location.'; return; }
+    const id = Math.max(...incidents.map(x => x.id)) + 1;
+    incidents.unshift({id, ...form, team:0, time:new Date().toTimeString().slice(0,5)});
+    selInc = id;
+  }
+  $('incAction').value = '';
+  refresh();
+};
+
+$('incBody').onclick = e => {
+  const row = e.target.closest('tr');
+  if (row) { selInc = +row.dataset.id; showIncidents(); }
+};
+$('incFilter').oninput = $('incSearch').oninput = showIncidents;
+
+// ---- Dispatch dialog ----
+function openDispatch(inc) {
+  if (inc.sta !== 'Pending') { $('incNote').textContent = 'Only Pending incidents can be dispatched.'; return; }
+  const free = teams.filter(t => t.type === handler[inc.type] && t.avail === 'Available');
+  if (!free.length) { $('incNote').textContent = 'No available ' + handler[inc.type] + ' team.'; return; }
+  $('dlgInfo').textContent = `#${inc.id} · ${inc.type} · ${inc.loc}`;
+  $('dlgTeam').innerHTML = free.map(t => `<option value="${t.id}">${t.name} (${t.phone})</option>`).join('');
+  $('dlg').showModal();
+}
+$('dlgCancel').onclick = () => $('dlg').close();
+$('dlgOk').onclick = () => {
+  const inc = find(incidents, selInc), team = find(teams, +$('dlgTeam').value);
+  inc.sta = 'Dispatched'; inc.team = team.id; team.avail = 'Busy';
+  $('dlg').close(); $('incAction').value = ''; refresh();
+};
+
+// ---- Team page ----
+function showTeams() {
+  const type = $('teamFilter').value, q = $('teamSearch').value.toLowerCase();
+  const shown = teams.filter(t => (type === 'All' || t.type === type) && t.name.toLowerCase().includes(q));
+
+  $('teamBody').innerHTML = shown.map(t => {
+    const inc = incidents.find(i => i.team === t.id && i.sta === 'Dispatched');
+    return `<tr data-id="${t.id}" class="${t.id === selTeam ? 'sel' : ''}">
+      <td>#${t.id}<td>${t.name}<td>${t.type}<td>${t.phone}<td>${t.avail}<td>${inc ? '#' + inc.id + ' ' + inc.type : '—'}</tr>`;
+  }).join('');
+
+  $('teamStats').innerHTML = stat('Total', teams.length) + stat('Available', count(teams,'avail','Available'))
+    + stat('Busy', count(teams,'avail','Busy')) + stat('Off duty', count(teams,'avail','Off Duty'));
+
+  const t = find(teams, selTeam) || {name:'', type:'Fire', phone:'', avail:'Available'};
+  $('tName').value = t.name; $('tType').value = t.type; $('tPhone').value = t.phone; $('tAvail').value = t.avail;
+}
+
+$('teamGo').onclick = () => {
+  const action = $('teamAction').value, team = find(teams, selTeam), note = $('teamNote');
+  const form = {name:$('tName').value.trim(), type:$('tType').value, phone:$('tPhone').value.trim(), avail:$('tAvail').value};
+  note.textContent = '';
+  if (!action) { note.textContent = 'Choose an action first.'; return; }
+  if (['update','delete'].includes(action) && !team) { note.textContent = 'Select a team first.'; return; }
+
+  if (action === 'add') {
+    if (!form.name) { note.textContent = 'Enter a team name.'; return; }
+    selTeam = Math.max(...teams.map(x => x.id)) + 1;
+    teams.push({id:selTeam, ...form});
+  }
+  if (action === 'update') Object.assign(team, form);
+  if (action === 'delete') {
+    if (team.avail === 'Busy') { note.textContent = 'A Busy team cannot be deleted.'; return; }
+    teams = teams.filter(x => x !== team); selTeam = 0;
+  }
+  if (action === 'clear') selTeam = 0;
+  $('teamAction').value = '';
+  refresh();
+};
+
+$('teamBody').onclick = e => {
+  const row = e.target.closest('tr');
+  if (row) { selTeam = +row.dataset.id; showTeams(); }
+};
+$('teamFilter').oninput = $('teamSearch').oninput = showTeams;
+
+// ---- Page tabs and clock ----
+document.querySelectorAll('header button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('header button, main').forEach(x => x.classList.remove('on'));
+  btn.classList.add('on'); $(btn.dataset.page).classList.add('on');
+});
+setInterval(() => $('clock').textContent = new Date().toTimeString().slice(0, 8), 1000);
+
+function refresh() { showIncidents(); showTeams(); }
+refresh();
+</script>
+</body>
+</html>
