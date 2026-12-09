@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barangay Emergency Dispatch System</title>
+<meta name="claude:search" content="Dark dashboard for a barangay emergency dispatch system. Dispatchers manage incidents and response teams, filter lists, edit details and dispatch an available team from a dialog. Actions are grouped into dropdowns instead of rows of buttons. Resembles a CAD or operations console.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f13;--panel:#171a20;--panel2:#1e222a;--line:#2a2f39;--tx:#e8eaee;--mut:#8a91a0;--amber:#f5b82e;--red:#e5484d;--green:#2fb36d;--blue:#4f8cff;--orange:#e8832a;--grey:#5b6372;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef0f4;--panel:#fff;--panel2:#f4f5f8;--line:#d9dde5;--tx:#1b1f27;--mut:#657083}}
+:root[data-theme="dark"]{--bg:#0d0f13}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.4 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{background:var(--amber);color:#111;font-weight:700;border-radius:5px;padding:5px 7px}
+.brand b{display:block}.brand small,.mut{color:var(--mut);font-size:11px}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border:0;color:var(--mut);padding:8px 12px;font:inherit;border-bottom:2px solid transparent;cursor:pointer}
+nav button.on{color:var(--amber);border-color:var(--amber)}
+.clock{text-align:right;color:var(--amber);font-size:20px;font-weight:700}.clock small{display:block;color:var(--mut);font-size:10px;font-weight:400}
+.user{display:flex;gap:8px;align-items:center}.av{background:var(--panel2);border:1px solid var(--line);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:10px}
+main{display:grid;grid-template-columns:230px 1fr 270px;gap:10px;padding:10px;max-width:1280px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.page{display:none}.page.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.card>h3{margin:0;padding:10px 12px;background:var(--panel2);font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.pad{padding:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat small{font-size:10px;color:var(--mut);display:block}.stat b{font-size:26px}
+.toolbar{display:flex;gap:8px;padding:10px;align-items:center;background:var(--panel2);flex-wrap:wrap}.toolbar h4{margin:0 auto 0 0;font-size:13px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{text-align:left;font-size:10px;color:var(--mut);padding:8px 10px;font-weight:600}
+td{padding:9px 10px;border-top:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel2)}
+tbody tr.sel{background:var(--amber);color:#111}tbody tr.sel td{font-weight:600}
+.pill{border-radius:10px;padding:2px 8px;font-size:10px;font-weight:600;color:#fff;white-space:nowrap}
+.Critical,.Fire-d{background:var(--red)}.High,.Busy{background:var(--orange)}.Medium,.Dispatched{background:var(--blue)}.Low,.Pending,.Off-Duty{background:var(--grey)}.Resolved,.Available{background:var(--green)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+input,select,textarea{width:100%;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:8px;font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+label{display:block;font-size:10px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+.toolbar select,.toolbar input{width:auto}
+.btn{background:var(--amber);color:#111;border:0;border-radius:5px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--tx);border:1px solid var(--line)}
+.row{display:flex;gap:6px;align-items:center}
+.hint{color:var(--blue);font-size:11px;margin:6px 0}
+.team{display:flex;justify-content:space-between;align-items:center;border-left:3px solid;background:var(--panel2);padding:8px 10px;margin-bottom:6px;border-radius:0 5px 5px 0}
+.Fire{color:var(--red)}.Ambulance{color:var(--green)}.Police{color:var(--blue)}
+.team span:first-child{color:var(--tx)}
+.rule{color:var(--mut);font-size:11px;margin:4px 0}
+footer{padding:6px 16px;color:var(--mut);font-size:11px;border-top:1px solid var(--line)}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:0;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:8px;cursor:pointer}
+.opt.dis{opacity:.45;cursor:not-allowed}.opt:has(input:checked){border-color:var(--amber);background:var(--panel2)}
+.opt input{width:auto}
+.commit{background:#10223f;border:1px solid #1f3a66;border-radius:6px;padding:10px;font-size:11px;margin-top:10px;color:#9fc0ff}
+.msg{min-height:16px;color:var(--amber);font-size:11px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><span class="logo">BD</span><div class="brand"><b>Barangay Emergency Dispatch</b><small>Operations Center</small></div></div>
+  <nav><button class="on" data-p="inc">Incident Management</button><button data-p="tm">Response Teams</button></nav>
+  <div class="clock"><span id="clk"></span><small id="dt"></small></div>
+  <div class="user"><span class="av">ST</span><div><b>Sarah Thompson</b><br><small class="mut">Dispatcher on duty</small></div></div>
+</header>
+
+<main id="inc" class="page on">
+  <aside class="card"><h3>Response Teams <span class="mut" id="tc"></span></h3>
+    <div class="pad"><select id="sideF"><option value="All">All types</option><option>Fire</option><option>Ambulance</option><option>Police</option></select></div>
+    <div class="pad" id="sideList" style="padding-top:0"></div>
+  </aside>
+  <section>
+    <div class="stats" id="istats"></div>
+    <div class="card">
+      <div class="toolbar"><h4>Incidents</h4>
+        <select id="ifilter"><option>All</option><option>Pending</option><option>Dispatched</option><option>Resolved</option></select>
+        <input id="isearch" placeholder="Search location or type…">
+        <button class="btn" id="newInc">+ New Incident</button></div>
+      <div class="tw"><table><thead><tr><th>ID<th>TYPE<th>LOCATION<th>PRIORITY<th>STATUS<th>ASSIGNED TEAM<th>TIME</tr></thead><tbody id="itb"></tbody></table></div>
+      <div class="pad mut" id="icount"></div>
+    </div>
+  </section>
+  <aside class="card"><h3>Incident Details <span class="pill Low" id="iid">—</span></h3>
+    <div class="pad">
+      <label>INCIDENT TYPE</label><select id="fType"><option>Fire</option><option>Medical</option><option>Accident</option><option>Crime</option></select>
+      <label>LOCATION</label><input id="fLoc">
+      <div class="row"><div style="flex:1"><label>PRIORITY</label><select id="fPri"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div style="flex:1"><label>STATUS</label><select id="fSta"><option>Pending</option><option>Dispatched</option><option>Resolved</option></select></div></div>
+      <label>DESCRIPTION</label><textarea id="fDesc" rows="3"></textarea>
+      <label>ASSIGNED TEAM</label><select id="fTeam"></select>
+      <div class="hint" id="suggest"></div>
+      <label>ACTIONS</label>
+      <div class="row"><select id="iAct"><option value="">Choose an action…</option><option value="dispatch">Dispatch team…</option><option value="resolve">Mark as resolved</option><option value="add">Add incident</option><option value="update">Update incident</option><option value="delete">Delete incident</option><option value="clear">Clear form</option></select><button class="btn" id="iGo">Go</button></div>
+      <div class="msg" id="imsg"></div>
+    </div>
+  </aside>
+</main>
+
+<main id="tm" class="page">
+  <aside class="card"><h3>Teams by Type</h3><div class="pad" id="byType"></div>
+    <div class="pad" style="padding-top:0"><div class="mut" style="font-weight:600">AVAILABILITY RULES</div>
+    <p class="rule">• Dispatch an incident → team becomes Busy</p><p class="rule">• Mark incident Resolved → team returns to Available</p><p class="rule">• Only Available teams can be dispatched</p><p class="rule">• A Busy team cannot be deleted</p></div>
+  </aside>
+  <section>
+    <div class="stats" id="tstats"></div>
+    <div class="card">
+      <div class="toolbar"><h4>Response Teams</h4>
+        <select id="tfilter"><option>All</option><option>Fire</option><option>Ambulance</option><option>Police</option></select>
+        <input id="tsearch" placeholder="Search team name…">
+        <button class="btn" id="newTeam">+ New Team</button></div>
+      <div class="tw"><table><thead><tr><th>ID<th>TEAM NAME<th>TYPE<th>CONTACT NUMBER<th>AVAILABILITY<th>CURRENT INCIDENT</tr></thead><tbody id="ttb"></tbody></table></div>
+      <div class="pad mut" id="tcount"></div>
+    </div>
+  </section>
+  <aside class="card"><h3>Team Details <span class="pill Low" id="tid">—</span></h3>
+    <div class="pad">
+      <label>TEAM NAME</label><input id="tName">
+      <label>TEAM TYPE</label><select id="tType"><option>Fire</option><option>Ambulance</option><option>Police</option></select>
+      <label>CONTACT NUMBER</label><input id="tPhone">
+      <label>AVAILABILITY</label><select id="tAv"><option>Available</option><option>Busy</option><option>Off Duty</option></select>
+      <div class="hint">Type maps to FireTeam · AmbulanceTeam · PoliceTeam</div>
+      <label>ACTIONS</label>
+      <div class="row"><select id="tAct"><option value="">Choose an action…</option><option value="avail">Set Available</option><option value="off">Set Off Duty</option><option value="add">Add team</option><option value="update">Update team</option><option value="delete">Delete team</option><option value="clear">Clear form</option></select><button class="btn" id="tGo">Go</button></div>
+      <div class="msg" id="tmsg"></div>
+    </div>
+  </aside>
+</main>
+
+<footer id="foot"></footer>
+
+<dialog id="dlg">
+  <div class="pad" style="border-bottom:1px solid var(--line)"><b>Dispatch Team</b><div class="mut" id="dSub"></div></div>
+  <div class="pad">
+    <div class="team" style="border-color:var(--red)"><span id="dInc"></span><span class="pill Critical" id="dPri"></span></div>
+    <label>AVAILABLE TEAMS</label><div id="dOpts"></div>
+    <div class="commit" id="dCommit"></div>
+  </div>
+  <div class="pad row" style="justify-content:flex-end;border-top:1px solid var(--line)"><button class="btn ghost" id="dCancel">Cancel</button><button class="btn" id="dOk">Confirm Dispatch</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id), cls=s=>s.replace(' ','-');
+const T={Fire:'Fire',Medical:'Ambulance',Accident:'Police',Crime:'Police'};
+let teams=[[1,'Bravo Fire Engine 1','Fire','0917-555-0101','Available'],[2,'Alpha Fire Engine 2','Fire','0917-555-0102','Busy'],[3,'Medic Unit 1','Ambulance','0917-555-0201','Available'],[4,'Medic Unit 2','Ambulance','0917-555-0202','Busy'],[5,'Medic Unit 3','Ambulance','0917-555-0203','Off Duty'],[6,'Patrol Unit 1','Police','0917-555-0301','Busy'],[7,'Patrol Unit 2','Police','0917-555-0303','Available']].map(a=>({id:a[0],name:a[1],type:a[2],phone:a[3],av:a[4]}));
+let incs=[[1010,'Medical','Purok 6, Brgy. Bayabas','Critical','Pending',0,'08:44'],[1009,'Accident','Zone 3, Brgy. Puerto','High','Dispatched',6,'08:38'],[1008,'Fire','Purok 5, Brgy. Carmen','Critical','Pending',0,'08:36'],[1007,'Medical','Zone 2, Brgy. Nazareth','High','Dispatched',4,'08:32'],[1006,'Fire','Purok 1, Brgy. Macasandig','Critical','Dispatched',2,'08:20'],[1005,'Crime','Corrales Ave., Brgy. 12','Medium','Pending',0,'08:05'],[1004,'Accident','Zone 4, Brgy. Bulua','High','Pending',0,'07:58'],[1003,'Medical','Purok 3, Brgy. Lapasan','Low','Resolved',3,'07:20'],[1002,'Crime','Zone 1, Brgy. Kauswagan','Medium','Resolved',7,'07:10'],[1001,'Fire','Purok 7, Brgy. Selunong','Low','Resolved',1,'06:45']].map(a=>({id:a[0],type:a[1],loc:a[2],pri:a[3],sta:a[4],team:a[5],time:a[6],desc:a[1]==='Fire'&&a[0]===1008?'House fire reported near the public market. Two families evacuated, smoke visible from the main road.':''}));
+let selI=1008, selT=1;
+const tn=id=>(teams.find(t=>t.id===id)||{}).name||'—';
+const msg=(el,t)=>{$(el).textContent=t};
+
+function stat(label,v,c){return `<div class="stat"><small>${label}</small><b style="color:${c||'inherit'}">${v}</b></div>`}
+function renderInc(){
+  const f=$('ifilter').value,q=$('isearch').value.toLowerCase();
+  const rows=incs.filter(i=>(f==='All'||i.sta===f)&&(i.loc+i.type).toLowerCase().includes(q));
+  $('itb').innerHTML=rows.map(i=>`<tr data-id="${i.id}" class="${i.id===selI?'sel':''}"><td>#${i.id}<td>${i.type}<td>${i.loc}<td><span class="pill ${i.pri}">${i.pri}</span><td><span class="pill ${i.sta}">${i.sta}</span><td>${tn(i.team)}<td>${i.time}</tr>`).join('');
+  $('icount').textContent=`Showing ${rows.length} of ${incs.length} incidents · sorted by newest`;
+  const c=s=>incs.filter(i=>i.sta===s).length;
+  $('istats').innerHTML=stat('TOTAL INCIDENTS',incs.length)+stat('PENDING',c('Pending'),'var(--amber)')+stat('DISPATCHED',c('Dispatched'),'var(--blue)')+stat('RESOLVED',c('Resolved'),'var(--green)');
+  const sf=$('sideF').value;
+  $('sideList').innerHTML=teams.filter(t=>sf==='All'||t.type===sf).map(t=>`<div class="team ${t.type}"><span>${t.name}<br><small class="mut">${t.type} · ${t.phone}</small></span><span class="pill ${cls(t.av)}">${t.av}</span></div>`).join('');
+  $('tc').textContent=teams.length+' units';
+  fillInc();footer();
+}
+function fillInc(){
+  const i=incs.find(x=>x.id===selI);
+  $('fTeam').innerHTML='<option value="0">Unassigned</option>'+teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  if(!i){['fLoc','fDesc'].forEach(k=>$(k).value='');$('iid').textContent='—';$('fTeam').value=0;$('suggest').textContent='';return}
+  $('iid').textContent='#'+i.id;$('fType').value=i.type;$('fLoc').value=i.loc;$('fPri').value=i.pri;$('fSta').value=i.sta;$('fDesc').value=i.desc;$('fTeam').value=i.team;
+  const s=teams.filter(t=>t.type===T[i.type]&&t.av==='Available');
+  $('suggest').textContent=`Suggested: ${T[i.type]} team · ${s.length} available${s[0]?' ('+s[0].name+')':''}`;
+}
+function renderTeams(){
+  const f=$('tfilter').value,q=$('tsearch').value.toLowerCase();
+  const rows=teams.filter(t=>(f==='All'||t.type===f)&&t.name.toLowerCase().includes(q));
+  const cur=t=>{const i=incs.find(i=>i.team===t.id&&i.sta==='Dispatched');return i?`#${i.id} ${i.type}`:'—'};
+  $('ttb').innerHTML=rows.map(t=>`<tr data-id="${t.id}" class="${t.id===selT?'sel':''}"><td>#${t.id}<td>${t.name}<td><span class="dot ${t.type}" style="background:currentColor"></span>${t.type}<td>${t.phone}<td><span class="pill ${cls(t.av)}">${t.av}</span><td>${cur(t)}</tr>`).join('');
+  $('tcount').textContent=`Showing ${rows.length} of ${teams.length} teams`;
+  const c=s=>teams.filter(t=>t.av===s).length;
+  $('tstats').innerHTML=stat('TOTAL TEAMS',teams.length)+stat('AVAILABLE',c('Available'),'var(--green)')+stat('BUSY',c('Busy'),'var(--orange)')+stat('OFF DUTY',c('Off Duty'));
+  $('byType').innerHTML=['Fire','Ambulance','Police'].map(k=>{const a=teams.filter(t=>t.type===k);return `<div class="team ${k}"><span>${k} Teams<br><small class="mut">${k}Team</small></span><b>${a.filter(t=>t.av==='Available').length} / ${a.length}</b></div>`}).join('');
+  const t=teams.find(x=>x.id===selT);
+  if(t){$('tid').textContent='#'+t.id;$('tName').value=t.name;$('tType').value=t.type;$('tPhone').value=t.phone;$('tAv').value=t.av}
+  else{$('tid').textContent='—';['tName','tPhone'].forEach(k=>$(k).value='')}
+  footer();
+}
+function footer(){$('foot').textContent=`database/dispatch.db · Connected · Incidents: ${incs.length} · Teams: ${teams.length} (${teams.filter(t=>t.av==='Available').length} available)`}
+function readInc(){return{type:$('fType').value,loc:$('fLoc').value.trim(),pri:$('fPri').value,sta:$('fSta').value,desc:$('fDesc').value.trim(),team:+$('fTeam').value}}
+function free(id){const t=teams.find(x=>x.id===id);if(t&&t.av==='Busy')t.av='Available'}
+
+/* dispatch dialog */
+function openDispatch(){
+  const i=incs.find(x=>x.id===selI);if(!i)return msg('imsg','Select an incident first.');
+  if(i.sta!=='Pending')return msg('imsg','Only Pending incidents can be dispatched.');
+  const ty=T[i.type],list=teams.filter(t=>t.type===ty);
+  $('dSub').textContent='Assign a response team to Incident #'+i.id;
+  $('dInc').innerHTML=`${i.type} · ${i.loc}<br><small class="mut">${i.desc||'No description'}</small>`;
+  $('dPri').textContent=i.pri;$('dPri').className='pill '+i.pri;
+  $('dOpts').innerHTML=list.map((t,k)=>{const ok=t.av==='Available';return `<label class="opt ${ok?'':'dis'}" style="margin:0 0 8px;color:var(--tx);font-size:13px"><input type="radio" name="tm" value="${t.id}" ${ok?'':'disabled'}><span>${t.name}<br><small class="mut">${t.phone}</small></span><span class="pill ${cls(t.av)}" style="margin-left:auto">${t.av}</span></label>`}).join('')||'<div class="mut">No teams of this type.</div>';
+  const first=$('dOpts').querySelector('input:not([disabled])');if(first)first.checked=true;
+  commit();$('dlg').showModal();
+}
+function commit(){
+  const r=$('dOpts').querySelector('input:checked'),i=incs.find(x=>x.id===selI);
+  $('dCommit').innerHTML=r?`<b>ON CONFIRM</b><br>incidents.status: Pending → Dispatched<br>incidents.team_id → ${r.value} (${tn(+r.value)})<br>teams.availability: Available → Busy`:'No available team to dispatch.';
+}
+$('dOpts').onchange=commit;$('dCancel').onclick=()=>$('dlg').close();
+$('dOk').onclick=()=>{const r=$('dOpts').querySelector('input:checked');if(!r)return;const i=incs.find(x=>x.id===selI),t=teams.find(x=>x.id===+r.value);i.sta='Dispatched';i.team=t.id;t.av='Busy';$('dlg').close();renderInc();renderTeams();msg('imsg',`Dispatched ${t.name} to #${i.id}.`)};
+
+/* incident actions */
+$('iGo').onclick=()=>{
+  const a=$('iAct').value,i=incs.find(x=>x.id===selI),d=readInc();msg('imsg','');
+  if(!a)return msg('imsg','Choose an action first.');
+  if(a==='dispatch')openDispatch();
+  else if(a==='resolve'){if(!i)return msg('imsg','Select an incident first.');i.sta='Resolved';free(i.team);msg('imsg',`#${i.id} marked resolved.`)}
+  else if(a==='add'){if(!d.loc)return msg('imsg','Enter a location.');const n=Math.max(...incs.map(x=>x.id),1000)+1,now=new Date();incs.unshift({id:n,...d,team:0,sta:'Pending',time:now.toTimeString().slice(0,5)});selI=n;msg('imsg',`Added #${n}.`)}
+  else if(a==='update'){if(!i)return msg('imsg','Select an incident first.');Object.assign(i,d);msg('imsg',`Updated #${i.id}.`)}
+  else if(a==='delete'){if(!i)return msg('imsg','Select an incident first.');free(i.team);incs=incs.filter(x=>x!==i);selI=0;msg('imsg',`Deleted #${i.id}.`)}
+  else if(a==='clear'){selI=0}
+  $('iAct').value='';renderInc();renderTeams();
+};
+$('newInc').onclick=()=>{selI=0;renderInc();$('fLoc').focus()};
+$('itb').onclick=e=>{const r=e.target.closest('tr');if(r){selI=+r.dataset.id;msg('imsg','');renderInc()}};
+['ifilter','isearch','sideF'].forEach(k=>$(k).oninput=renderInc);
+
+/* team actions */
+$('tGo').onclick=()=>{
+  const a=$('tAct').value,t=teams.find(x=>x.id===selT);msg('tmsg','');
+  const d={name:$('tName').value.trim(),type:$('tType').value,phone:$('tPhone').value.trim(),av:$('tAv').value};
+  if(!a)return msg('tmsg','Choose an action first.');
+  if(a==='add'){if(!d.name)return msg('tmsg','Enter a team name.');const n=Math.max(...teams.map(x=>x.id),0)+1;teams.push({id:n,...d});selT=n;msg('tmsg',`Added ${d.name}.`)}
+  else if(a==='clear')selT=0;
+  else if(!t)return msg('tmsg','Select a team first.');
+  else if(a==='update'){Object.assign(t,d);msg('tmsg','Team updated.')}
+  else if(a==='delete'){if(t.av==='Busy')return msg('tmsg','A Busy team cannot be deleted.');teams=teams.filter(x=>x!==t);selT=0;msg('tmsg','Team deleted.')}
+  else if(a==='avail'){t.av='Available'}
+  else if(a==='off'){if(t.av==='Busy')return msg('tmsg','Resolve its incident before setting Off Duty.');t.av='Off Duty'}
+  $('tAct').value='';renderTeams();renderInc();
+};
+$('newTeam').onclick=()=>{selT=0;renderTeams();$('tName').focus()};
+$('ttb').onclick=e=>{const r=e.target.closest('tr');if(r){selT=+r.dataset.id;msg('tmsg','');renderTeams()}};
+['tfilter','tsearch'].forEach(k=>$(k).oninput=renderTeams);
+
+/* nav + clock */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.page').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.p).classList.add('on')});
+function tick(){const n=new Date();$('clk').textContent=n.toTimeString().slice(0,8);$('dt').textContent=n.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+tick();setInterval(tick,1000);renderInc();renderTeams();
+</script>
+</body>
+</html>
